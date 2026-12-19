@@ -32,6 +32,39 @@ jobs:
             "build-tools;36.0.0"
           yes | sdkmanager --licenses
 
+      - name: Prepare and validate Android Manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p app/src/main
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:allowBackup="true"
+                  android:label="Faktornevis Baran"
+                  android:supportsRtl="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          echo "----- Manifest content with line numbers -----"
+          nl -ba app/src/main/AndroidManifest.xml
+
+          echo "----- XML validation -----"
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('Manifest XML is valid.')"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
