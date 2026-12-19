@@ -32,11 +32,11 @@ class MainActivity : Activity() {
         }
         // 14-part rule: canvas and field management each occupy one-third of usable height.
         // The remaining third is shared by header, action buttons and bottom controls.
-        root.addView(makeHeader(), LinearLayout.LayoutParams(-1, 0, 1.56f))
-        root.addView(makeActions(), LinearLayout.LayoutParams(-1, 0, 1.56f))
-        root.addView(makeCanvas(), LinearLayout.LayoutParams(-1, 0, 4.67f))
-        root.addView(makeFieldPanel(), LinearLayout.LayoutParams(-1, 0, 4.67f))
-        root.addView(makeBottom(), LinearLayout.LayoutParams(-1, 0, 1.54f))
+        root.addView(makeHeader(), LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(makeActions(), LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(makeCanvas(), LinearLayout.LayoutParams(-1, 0, 7f))
+        root.addView(makeFieldPanel(), LinearLayout.LayoutParams(-1, 0, 4f))
+        root.addView(makeBottom(), LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
 
