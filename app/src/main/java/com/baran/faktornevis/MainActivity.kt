@@ -752,6 +752,60 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_SEND).apply { type = mime; putExtra(Intent.EXTRA_STREAM, uri); putExtra(Intent.EXTRA_SUBJECT, title); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         startActivity(Intent.createChooser(intent, "اشتراک‌گذاری سند"))
     }
+    
+private fun pickBackupRestore() {
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "application/json"
+    }
+    startActivityForResult(intent, launchBackupPicker)
+}
+
+private fun restoreBackupFromUri(uri: Uri) {
+    try {
+        val raw = contentResolver.openInputStream(uri)
+            ?.bufferedReader(Charsets.UTF_8)
+            ?.use { it.readText() }
+            ?: throw Exception("فایل قابل خواندن نیست")
+
+        val root = JSONObject(raw)
+
+        if (root.has("preinvoice") && root.has("salesInvoice")) {
+            preDoc = jsonToDoc(
+                root.getJSONObject("preinvoice"),
+                DocType.PREINVOICE
+            )
+            salesDoc = jsonToDoc(
+                root.getJSONObject("salesInvoice"),
+                DocType.SALES_INVOICE
+            )
+            activeType = runCatching {
+                DocType.valueOf(root.optString("activeType", "PREINVOICE"))
+            }.getOrDefault(DocType.PREINVOICE)
+        } else if (root.has("pre") && root.has("sales")) {
+            preDoc = jsonToDoc(
+                root.getJSONObject("pre"),
+                DocType.PREINVOICE
+            )
+            salesDoc = jsonToDoc(
+                root.getJSONObject("sales"),
+                DocType.SALES_INVOICE
+            )
+            activeType = runCatching {
+                DocType.valueOf(root.optString("active", "PREINVOICE"))
+            }.getOrDefault(DocType.PREINVOICE)
+        } else {
+            throw Exception("ساختار فایل پشتیبان معتبر نیست")
+        }
+
+        selectedFieldId = null
+        saveState()
+        refreshAll()
+        setStatus("بازیابی پشتیبان انجام شد")
+    } catch (e: Exception) {
+        toast("بازیابی ناموفق بود: ${e.message ?: "فایل نامعتبر"}")
+    }
+}
 
     private fun exportBackup() {
         val data = JSONObject().apply { put("preinvoice", docToJson(preDoc)); put("salesInvoice", docToJson(salesDoc)); put("activeType", activeType.name) }.toString(2)
@@ -842,7 +896,7 @@ class MainActivity : Activity() {
     private fun shownValue(f: InvoiceField): String = if (f.numeric && f.thousands) addThousandsSeparator(f.value) else f.value
 
     private fun editText(hintText: String, initial: String, numeric: Boolean = false): EditText = EditText(this).apply {
-        hint = hintText; setText(initial); textSize = 14f; setTextColor(INK); setHintTextColor(MUTED); singleLine = !numeric
+        hint = hintText; setText(initial); textSize = 14f; setTextColor(INK); setHintTextColor(MUTED); isSingleLine = !numeric
         if (numeric) inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
         setPadding(dp(8), dp(4), dp(8), dp(4))
     }
