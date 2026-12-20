@@ -2,6 +2,8 @@ package com.baran.faktornevis
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Build
+import android.view.WindowInsets
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -25,13 +27,30 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = darkBlue
         window.navigationBarColor = darkBlue
+        // Keep app content inside the usable area between the system status and navigation bars.
+        // Android 15+ may draw edge-to-edge by default, so apply system-bar insets explicitly.
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(5), dp(5), dp(5), dp(5))
+            clipChildren = true
+            clipToPadding = true
             setBackgroundColor(pale)
         }
-        // 14-part rule: canvas and field management each occupy one-third of usable height.
-        // The remaining third is shared by header, action buttons and bottom controls.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val safeInsets = if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                bars.top to bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                (insets.systemWindowInsetTop to insets.systemWindowInsetBottom)
+            }
+            view.setPadding(dp(5), dp(5) + safeInsets.first, dp(5), dp(5) + safeInsets.second)
+            insets
+        }
+        // Exact approved 14-part layout of the usable app height: 1 + 1 + 7 + 4 + 1.
         root.addView(makeHeader(), LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(makeActions(), LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(makeCanvas(), LinearLayout.LayoutParams(-1, 0, 7f))
